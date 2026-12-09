@@ -4,13 +4,13 @@ export interface ParsedTask {
   browserProfile: "lite" | "stealth";
 }
 
-const URL_REGEX = /https?:\/\/[^\s)>"'`]+/i;
+const URL_REGEX = /https?:\/\/[^\s)>"'`\]]+/i;
 
 export function parseIssueTask(title: string, description?: string | null): ParsedTask | null {
   const desc = (description ?? "").trim();
 
   // 1. Check explicit `URL: ...` line first, otherwise fall back to first http(s) URL in description or title
-  const explicitUrlMatch = desc.match(/^\s*url\s*:\s*(https?:\/\/[^\s]+)/im);
+  const explicitUrlMatch = desc.match(/^\s*url\s*:\s*\[?(https?:\/\/[^\s\]\)>]+)/im);
   const urlMatch = explicitUrlMatch?.[1] ?? desc.match(URL_REGEX)?.[0] ?? title.match(URL_REGEX)?.[0];
 
   if (!urlMatch) {
