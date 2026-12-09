@@ -11,6 +11,9 @@ export interface LabelSet {
   failedId: string;
 }
 
+const TINYFISH_ICON_URL =
+  "https://raw.githubusercontent.com/WilliamxJiang/linear-tinyfish/main/assets/tinyfish-icon.png";
+
 function openUrlInBrowser(url: string) {
   if (process.platform === "darwin") {
     exec(`open "${url}"`);
@@ -141,6 +144,12 @@ export async function runIssueWithTinyFish(
         streamingUrl = event.streaming_url;
         console.log(`   🔴 LIVE BROWSER: ${streamingUrl}`);
         await updateLiveComment();
+        await upsertTinyFishAttachment(linear, {
+          issueId: issue.id,
+          url: streamingUrl,
+          title: "TinyFish Live Browser — Running",
+          subtitle: `Browsing ${safeHost(parsed.url)} live…`,
+        });
         if (config.autoOpenBrowser && !openedBrowser) {
           openedBrowser = true;
           openUrlInBrowser(streamingUrl);
@@ -186,6 +195,15 @@ export async function runIssueWithTinyFish(
           labels.triggerId,
           finalStatus === "COMPLETED" ? labels.doneId : labels.failedId
         );
+        await upsertTinyFishAttachment(linear, {
+          issueId: issue.id,
+          url: streamingUrl ?? parsed.url,
+          title:
+            finalStatus === "COMPLETED"
+              ? `TinyFish Web Agent — Completed in ${durationSec}s`
+              : `TinyFish Web Agent — ${finalStatus}`,
+          subtitle: `${steps.length} live steps · ${safeHost(parsed.url)}`,
+        });
         if (finalStatus === "COMPLETED") {
           await moveIssueToStateType(linear, issue, ["completed"]);
         }
@@ -215,6 +233,31 @@ export async function runIssueWithTinyFish(
     }
 
     await swapIssueLabel(linear, issue, labels.triggerId, labels.failedId);
+  }
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+async function upsertTinyFishAttachment(
+  linear: LinearClient,
+  params: { issueId: string; url: string; title: string; subtitle: string }
+): Promise<void> {
+  try {
+    await linear.createAttachment({
+      issueId: params.issueId,
+      url: params.url,
+      title: params.title,
+      subtitle: params.subtitle,
+      iconUrl: TINYFISH_ICON_URL,
+    });
+  } catch {
+    // Non-fatal if workspace restricts attachments
   }
 }
 
