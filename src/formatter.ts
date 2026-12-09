@@ -8,76 +8,78 @@ export function formatRunningComment(params: {
   elapsedSec: number;
 }): string {
   const lines: string[] = [
-    `### 🐟 TinyFish Web Agent — Running Live`,
+    `### 🐟 TinyFish Agent is browsing live…`,
     ``,
-    `**Target:** ${params.url} · **Profile:** \`${params.browserProfile}\` · **Elapsed:** \`${params.elapsedSec}s\``,
-    `> **Goal:** ${params.goal}`,
+    `**Target:** ${params.url} · **Elapsed:** \`${params.elapsedSec}s\``,
   ];
 
   if (params.streamingUrl) {
-    lines.push(``, `🔴 **[Watch Live Cloud Browser ↗](${params.streamingUrl})**`);
+    lines.push(`**Live Browser:** [Watch Agent Live ↗](${params.streamingUrl})`);
   }
 
-  lines.push(``, `**Live Steps (${params.steps.length}):**`);
+  lines.push(``);
   if (params.steps.length === 0) {
-    lines.push(`- Booting cloud browser and opening target page…`);
+    lines.push(`- Booting cloud browser and loading page…`);
   } else {
-    params.steps.forEach((s, i) => {
-      lines.push(`${i + 1}. ${s}`);
+    const recent = params.steps.slice(-5);
+    const startIdx = params.steps.length - recent.length;
+    recent.forEach((s, i) => {
+      lines.push(`${startIdx + i + 1}. ${s}`);
     });
-  }
-
-  if (params.runId) {
-    lines.push(``, `<sub>TinyFish Run ID: \`${params.runId}\`</sub>`);
   }
 
   return lines.join("\n");
 }
 
-function renderValue(val: unknown): string {
-  if (val === null || val === undefined) return "—";
-  if (typeof val === "object") return `\`${JSON.stringify(val)}\``;
+function renderCell(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
+  if (Array.isArray(val)) return val.map((v) => String(v)).join(", ");
+  if (typeof val === "object") return Object.values(val as Record<string, unknown>).join(" · ");
   return String(val).replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+function humanizeKey(key: string): string {
+  return key
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function formatStructuredResult(result: Record<string, unknown> | null | undefined): string {
   if (!result || Object.keys(result).length === 0) {
-    return "_No structured result returned._";
+    return "_No structured findings returned._";
   }
 
   const sections: string[] = [];
 
   for (const [key, value] of Object.entries(result)) {
-    const heading = key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const heading = humanizeKey(key);
 
     if (Array.isArray(value) && value.length > 0 && typeof value[0] === "object" && value[0] !== null) {
-      // Render clean Markdown table for arrays of objects!
       const objects = value as Record<string, unknown>[];
-      const cols = Array.from(
-        new Set(objects.flatMap((obj) => Object.keys(obj)))
-      ).slice(0, 6);
+      const cols = Array.from(new Set(objects.flatMap((obj) => Object.keys(obj)))).slice(0, 6);
 
-      sections.push(`#### ${heading} (${objects.length})`);
-      sections.push(`| ${cols.map((c) => c.replace(/_/g, " ")).join(" | ")} |`);
+      sections.push(`#### ${heading}`);
+      sections.push(`| ${cols.map(humanizeKey).join(" | ")} |`);
       sections.push(`| ${cols.map(() => "---").join(" | ")} |`);
       for (const obj of objects) {
-        sections.push(`| ${cols.map((c) => renderValue(obj[c])).join(" | ")} |`);
+        sections.push(`| ${cols.map((c) => renderCell(obj[c])).join(" | ")} |`);
       }
       sections.push(``);
     } else if (Array.isArray(value)) {
-      sections.push(`#### ${heading} (${value.length})`);
+      sections.push(`#### ${heading}`);
       for (const item of value) {
-        sections.push(`- ${renderValue(item)}`);
+        sections.push(`- ${renderCell(item)}`);
       }
       sections.push(``);
     } else if (value && typeof value === "object") {
       sections.push(`#### ${heading}`);
-      sections.push("```json");
-      sections.push(JSON.stringify(value, null, 2));
-      sections.push("```");
+      for (const [subKey, subVal] of Object.entries(value as Record<string, unknown>)) {
+        sections.push(`- **${humanizeKey(subKey)}:** ${renderCell(subVal)}`);
+      }
       sections.push(``);
     } else {
-      sections.push(`- **${heading}:** ${renderValue(value)}`);
+      sections.push(`- **${heading}:** ${renderCell(value)}`);
     }
   }
 
@@ -98,52 +100,44 @@ export function formatCompletedComment(params: {
 }): string {
   const header =
     params.status === "COMPLETED"
-      ? `### ✅ TinyFish Web Agent — Completed in ${params.durationSec}s`
-      : `### ❌ TinyFish Web Agent — ${params.status} (${params.durationSec}s)`;
+      ? `### ✅ TinyFish Live Web Report`
+      : `### ❌ TinyFish Run ${params.status}`;
 
-  const lines: string[] = [
-    header,
-    ``,
-    `**Target:** ${params.url} · **Steps:** \`${params.steps.length}\` · **Profile:** \`${params.browserProfile}\``,
+  const metaParts = [
+    `**Source:** [Open Page ↗](${params.url})`,
+    `**Runtime:** \`${params.durationSec}s\``,
+    `**Steps:** \`${params.steps.length}\``,
   ];
-
   if (params.streamingUrl) {
-    lines.push(`**Live Browser Session:** [Open Replay / Stream ↗](${params.streamingUrl})`);
+    metaParts.push(`**[Watch Browser Replay ↗](${params.streamingUrl})**`);
   }
 
-  lines.push(``);
+  const lines: string[] = [header, ``, metaParts.join(" · "), ``];
 
   if (params.status === "COMPLETED") {
     lines.push(formatStructuredResult(params.result));
-    if (params.result && Object.keys(params.result).length > 0) {
-      lines.push(
-        ``,
-        `<details>`,
-        `<summary>Raw Structured JSON</summary>`,
-        ``,
-        "```json",
-        JSON.stringify(params.result, null, 2),
-        "```",
-        `</details>`
-      );
-    }
   } else {
-    lines.push(`**Error:** \`${params.error ?? "Unknown error"}\``);
+    lines.push(`**Error:** ${params.error ?? "Unknown error"}`);
   }
 
   if (params.steps.length > 0) {
     lines.push(
       ``,
-      `<details>`,
-      `<summary>Execution Trace (${params.steps.length} live browser steps)</summary>`,
-      ``,
+      `+++ Execution Trace (${params.steps.length} live browser steps)`,
       ...params.steps.map((s, i) => `${i + 1}. ${s}`),
-      `</details>`
+      `+++`
     );
   }
 
-  if (params.runId) {
-    lines.push(``, `<sub>Powered by TinyFish Web Agent · Run ID: \`${params.runId}\`</sub>`);
+  if (params.status === "COMPLETED" && params.result && Object.keys(params.result).length > 0) {
+    lines.push(
+      ``,
+      `+++ Raw JSON Output`,
+      "```json",
+      JSON.stringify(params.result, null, 2),
+      "```",
+      `+++`
+    );
   }
 
   return lines.join("\n");

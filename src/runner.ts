@@ -84,6 +84,9 @@ export async function runIssueWithTinyFish(
   console.log(`   Goal:    ${parsed.goal}`);
   console.log(`   Profile: ${parsed.browserProfile}`);
 
+  // Move issue to "In Progress" automatically if the team has one
+  await moveIssueToStateType(linear, issue, ["started"]);
+
   // 1. Post initial live-status comment right inside the Linear issue
   const steps: string[] = [];
   let runId: string | undefined;
@@ -183,6 +186,9 @@ export async function runIssueWithTinyFish(
           labels.triggerId,
           finalStatus === "COMPLETED" ? labels.doneId : labels.failedId
         );
+        if (finalStatus === "COMPLETED") {
+          await moveIssueToStateType(linear, issue, ["completed"]);
+        }
       }
     }
   } catch (err) {
@@ -209,6 +215,27 @@ export async function runIssueWithTinyFish(
     }
 
     await swapIssueLabel(linear, issue, labels.triggerId, labels.failedId);
+  }
+}
+
+async function moveIssueToStateType(
+  linear: LinearClient,
+  issue: Issue,
+  preferredTypes: string[]
+): Promise<void> {
+  try {
+    const team = await issue.team;
+    if (!team) return;
+    const states = await team.states();
+    for (const type of preferredTypes) {
+      const target = states.nodes.find((s) => s.type === type);
+      if (target) {
+        await linear.updateIssue(issue.id, { stateId: target.id });
+        return;
+      }
+    }
+  } catch {
+    // Non-fatal if workspace uses custom states
   }
 }
 
