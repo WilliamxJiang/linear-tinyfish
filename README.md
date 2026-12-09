@@ -1,6 +1,6 @@
 # TinyFish × Linear 🐟
 
-**Turn any Linear issue into a live web-browsing AI agent.** Add the `tinyfish` label to a Linear ticket, watch a real TinyFish cloud browser execute the task on the live web, and get a structured Markdown table, raw JSON, and replay link posted straight back into the issue thread.
+**Turn Linear into an autonomous live-web QA & bug-reproduction engine.** Drag a ticket into **In Review**, comment **`@tinyfish`** on a customer bug report, or add the **`tinyfish`** label — TinyFish spins up a real cloud browser, executes the steps on the live web, attaches a native Linear link card with the TinyFish icon, and posts a clean Pass/Fail Markdown table + browser replay link straight back into the issue.
 
 ---
 
@@ -9,14 +9,14 @@
 Linear is where high-velocity engineering, product, and GTM teams already live — and Linear has leaned heavily into **AI agents as first-class teammates inside issues** (coding agents, triage agents, QA agents).
 
 The missing piece is the **live web**:
-- **Competitor pricing & changelog audits** ("Check Vercel / Stripe / competitor live pricing tiers before Q1 planning")
-- **Live web QA & staging verification** ("Walk through our live signup/docs flow and verify it loads cleanly")
-- **Zero-API research & vendor checks** ("Pull live directory listings, live flight/travel quotes, or partner portal statuses")
+- **Live Production & Staging QA on Ticket Move:** Drag a ticket to **`In Review`** → TinyFish opens the staging/prod URL, walks through the acceptance criteria in a real browser (no brittle Playwright scripts to maintain), and posts a structured Pass/Fail table + replay link.
+- **Customer Bug Reproduction on `@tinyfish` Mention:** Support creates a Linear bug ticket → an engineer comments **`@tinyfish reproduce this`** → TinyFish executes the exact steps live and attaches structured reproduction findings + browser replay before the engineer even opens their IDE.
+- **Zero-API Competitor & Vendor Audits:** Label any planning ticket **`tinyfish`** → TinyFish checks live pricing pages, changelogs, or directories and drops a clean Markdown table into Linear.
 
 Coding agents can read your repo, **but they can't drive a real browser across the 85% of the web that has no API.** **TinyFish** fills that exact gap natively inside Linear:
-- **Zero context-switching:** Triggered with a single Linear label (`L` → `tinyfish`).
-- **Real-time transparency:** Updates a live Linear comment step-by-step as TinyFish browses, with a clickable **Watch Live Cloud Browser ↗** link (complete with the TinyFish 🐟 cursor).
-- **Structured team artifacts:** Renders arrays of extracted objects directly as clean **Markdown tables** inside Linear, plus collapsible raw JSON and the full step-by-step execution trace, then swaps the label to `tinyfish-done`.
+- **3 Zero-Friction Native Triggers:** Move to **`In Review` / `Ready for QA`**, mention **`@tinyfish`** in any comment, or apply the orange **`tinyfish`** label.
+- **Real-time transparency:** Updates a live Linear comment step-by-step and attaches a native **Linear Attachment Card** with the TinyFish icon linking straight to the live cloud browser (complete with the TinyFish 🐟 cursor).
+- **Clean Linear-native output:** Renders clean **Markdown tables** with Linear-native collapsible toggles (`+++`) for Execution Trace and Raw JSON, then automatically updates the label (`tinyfish-done` / `tinyfish-failed`) and workflow state.
 - **Untapped ecosystem gap:** TinyFish doesn't have an official Linear integration yet, and Linear's startup/enterprise user base is a 1:1 match with TinyFish's highest-value B2B customers.
 
 ---

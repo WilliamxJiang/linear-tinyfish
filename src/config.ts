@@ -9,6 +9,8 @@ export interface AppConfig {
   triggerLabel: string;
   doneLabel: string;
   failedLabel: string;
+  qaStates: string[];
+  mentionKeyword: string;
   autoOpenBrowser: boolean;
   pollIntervalMs: number;
 }
@@ -35,7 +37,7 @@ export function loadConfig(): AppConfig {
   const linearApiKey = process.env.LINEAR_API_KEY?.trim();
   if (!linearApiKey) {
     throw new Error(
-      "Missing LINEAR_API_KEY. Copy .env.example to .env and add your Linear personal API key (Linear -> Settings -> Security & access -> Personal API keys)."
+      "Missing LINEAR_API_KEY. Copy .env.example to .env and add your Linear personal API key."
     );
   }
 
@@ -47,12 +49,16 @@ export function loadConfig(): AppConfig {
   }
 
   const triggerLabel = process.env.TINYFISH_TRIGGER_LABEL?.trim() || "tinyfish";
+  const qaStatesRaw = process.env.TINYFISH_QA_STATES?.trim() || "In Review,Ready for QA";
+
   return {
     linearApiKey,
     tinyfishApiKey,
     triggerLabel,
     doneLabel: `${triggerLabel}-done`,
     failedLabel: `${triggerLabel}-failed`,
+    qaStates: qaStatesRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    mentionKeyword: (process.env.TINYFISH_MENTION?.trim() || "@tinyfish").toLowerCase(),
     autoOpenBrowser: (process.env.AUTO_OPEN_BROWSER ?? "true").toLowerCase() !== "false",
     pollIntervalMs: Math.max(1500, Number(process.env.POLL_INTERVAL_MS) || 3000),
   };

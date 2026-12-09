@@ -1,5 +1,6 @@
 node_modules/
 dist/
 .env
+.tinyfish-state.json
 .DS_Store
 *.log

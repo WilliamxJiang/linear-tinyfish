@@ -4,17 +4,27 @@ import { ensureLabels } from "./runner.js";
 
 const DEMO_ISSUES = [
   {
-    title: "Audit Vercel live pricing tiers for Q1 comparison",
+    title: "QA: Verify live pricing tiers & interactive cards on vercel.com/pricing",
     description: [
       "URL: https://vercel.com/pricing",
-      "Goal: Extract all pricing plans (plan name, monthly price, and top 3 limits/features per plan). Do not click into checkout or signup flows. Return clean JSON with a 'plans' array.",
+      "",
+      "Acceptance Criteria:",
+      "- [ ] Page loads cleanly with Hobby, Pro, and Enterprise plans visible",
+      "- [ ] Pro plan displays clear monthly pricing ($20/mo)",
+      "- [ ] Each tier lists its key included features and a working primary CTA button",
+      "",
+      "(Drag this ticket to **In Review** to trigger TinyFish Live QA automatically!)",
     ].join("\n"),
   },
   {
-    title: "Find cheapest one-way flights YYZ → RAK (Google Flights)",
+    title: "Bug Repro: Verify live search & AI filter on Y Combinator company directory",
     description: [
-      "URL: https://www.google.com/travel/flights?q=Flights%20to%20RAK%20from%20YYZ%20on%202027-01-20%20oneway",
-      "Goal: Wait for the flight results to load, sort by Price (cheapest first) if needed, and extract the 5 cheapest flights with airline, departure_time, arrival_time, duration, stops, and price. Do not click into booking pages. Return JSON with a 'flights' array.",
+      "URL: https://www.ycombinator.com/companies",
+      "",
+      "Customer / PM Report:",
+      "Verify that typing 'agent' into the directory search returns live matching YC companies with batch tags and one-line descriptions.",
+      "",
+      "(Comment `@tinyfish reproduce this and extract the top 5 matching companies` to trigger live reproduction!)",
     ].join("\n"),
   },
 ];
@@ -30,14 +40,34 @@ async function main() {
     throw new Error("No Linear team found in this workspace.");
   }
 
-  console.log(`\n🌱 Seeding ${DEMO_ISSUES.length} demo issues into Linear team "${team.name}" (${team.key})...`);
-  console.log(`   (Created WITHOUT the "${config.triggerLabel}" label so you can trigger them live on video!)\n`);
+  // Ensure an "In Review" state exists so drag-to-In-Review works out of the box
+  const states = await team.states();
+  let inProgressState = states.nodes.find((s) => s.name.toLowerCase() === "in progress") ?? states.nodes.find((s) => s.type === "started");
+  const hasInReview = states.nodes.some((s) =>
+    ["in review", "ready for qa"].includes(s.name.toLowerCase())
+  );
+  if (!hasInReview) {
+    try {
+      await linear.createWorkflowState({
+        teamId: team.id,
+        name: "In Review",
+        type: "started",
+        color: "#F2C94C",
+      });
+      console.log(`✨ Created Linear workflow state "In Review"`);
+    } catch {
+      // Non-fatal if workspace restricts state creation
+    }
+  }
+
+  console.log(`\n🌱 Seeding ${DEMO_ISSUES.length} QA & Bug Repro demo issues into "${team.name}" (${team.key})...\n`);
 
   for (const item of DEMO_ISSUES) {
     const payload = await linear.createIssue({
       teamId: team.id,
       title: item.title,
       description: item.description,
+      stateId: inProgressState?.id,
     });
     const created = await payload.issue;
     if (created) {
@@ -46,7 +76,9 @@ async function main() {
     }
   }
 
-  console.log(`\nNext: Run \`npm run dev\`, open one of the issues above in Linear, and add the "${config.triggerLabel}" label!`);
+  console.log(`\nNext: Run \`npm run dev\`, then:`);
+  console.log(`  • Drag the QA ticket into "In Review" on your Linear board, OR`);
+  console.log(`  • Comment "@tinyfish reproduce this" on the Bug Repro ticket!`);
 }
 
 main().catch((err) => {

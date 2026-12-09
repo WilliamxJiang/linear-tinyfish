@@ -3,7 +3,7 @@ import { TinyFish } from "@tiny-fish/sdk";
 import { exec } from "child_process";
 import { AppConfig } from "./config.js";
 import { formatCompletedComment, formatRunningComment } from "./formatter.js";
-import { parseIssueTask } from "./parser.js";
+import { parseIssueTask, TriggerMode } from "./parser.js";
 
 export interface LabelSet {
   triggerId: string;
@@ -62,35 +62,45 @@ export async function runIssueWithTinyFish(
   tinyfish: TinyFish,
   issue: Issue,
   labels: LabelSet,
-  config: AppConfig
+  config: AppConfig,
+  options: { mode?: TriggerMode; commentInstruction?: string } = {}
 ): Promise<void> {
+  const mode: TriggerMode = options.mode ?? "label";
   const startedAt = Date.now();
-  const parsed = parseIssueTask(issue.title, issue.description);
+  const parsed = parseIssueTask(issue.title, issue.description, mode, options.commentInstruction);
 
-  console.log(`\n🐟 Picked up Linear issue [${issue.identifier}] "${issue.title}"`);
+  const triggerDesc =
+    mode === "review_qa"
+      ? "In Review QA Trigger"
+      : mode === "comment_mention"
+        ? "@tinyfish Comment Mention"
+        : "Label Trigger";
+
+  console.log(`\n🐟 [${triggerDesc}] Picked up [${issue.identifier}] "${issue.title}"`);
 
   if (!parsed) {
-    console.log(`⚠️  No URL found in [${issue.identifier}] — posting help comment.`);
-    await linear.createComment({
-      issueId: issue.id,
-      body: [
-        `### ⚠️ TinyFish Web Agent — Missing Target URL`,
-        ``,
-        `Add a target URL anywhere in this issue description (for example: \`URL: https://vercel.com/pricing\`) and re-apply the \`${config.triggerLabel}\` label.`,
-      ].join("\n"),
-    });
-    await swapIssueLabel(linear, issue, labels.triggerId, labels.failedId);
+    console.log(`⚠️  No URL found in [${issue.identifier}] — skipping.`);
+    if (mode !== "review_qa") {
+      await linear.createComment({
+        issueId: issue.id,
+        body: [
+          `### ⚠️ TinyFish Web Agent — Missing Target URL`,
+          ``,
+          `Add a target URL in this issue description (e.g. \`URL: https://vercel.com/pricing\`) or inside your \`@tinyfish\` comment.`,
+        ].join("\n"),
+      });
+    }
     return;
   }
 
   console.log(`   URL:     ${parsed.url}`);
-  console.log(`   Goal:    ${parsed.goal}`);
   console.log(`   Profile: ${parsed.browserProfile}`);
 
-  // Move issue to "In Progress" automatically if the team has one
-  await moveIssueToStateType(linear, issue, ["started"]);
+  // Only auto-move to "In Progress" for label triggers (keep "In Review" tickets in "In Review" during QA!)
+  if (mode === "label") {
+    await moveIssueToStateType(linear, issue, ["started"]);
+  }
 
-  // 1. Post initial live-status comment right inside the Linear issue
   const steps: string[] = [];
   let runId: string | undefined;
   let streamingUrl: string | undefined;
@@ -147,7 +157,7 @@ export async function runIssueWithTinyFish(
         await upsertTinyFishAttachment(linear, {
           issueId: issue.id,
           url: streamingUrl,
-          title: "TinyFish Live Browser — Running",
+          title: mode === "review_qa" ? "TinyFish Live QA — Running" : "TinyFish Live Browser — Running",
           subtitle: `Browsing ${safeHost(parsed.url)} live…`,
         });
         if (config.autoOpenBrowser && !openedBrowser) {
@@ -189,22 +199,31 @@ export async function runIssueWithTinyFish(
           await linear.createComment({ issueId: issue.id, body: finalBody });
         }
 
+        const qaFailed =
+          mode === "review_qa" &&
+          String((event.result as Record<string, unknown> | null)?.qa_verdict ?? "").toUpperCase() === "FAIL";
+
         await swapIssueLabel(
           linear,
           issue,
           labels.triggerId,
-          finalStatus === "COMPLETED" ? labels.doneId : labels.failedId
+          finalStatus === "COMPLETED" && !qaFailed ? labels.doneId : labels.failedId
         );
+
         await upsertTinyFishAttachment(linear, {
           issueId: issue.id,
           url: streamingUrl ?? parsed.url,
           title:
             finalStatus === "COMPLETED"
-              ? `TinyFish Web Agent — Completed in ${durationSec}s`
+              ? mode === "review_qa"
+                ? `TinyFish Live QA — ${qaFailed ? "FAILED" : "PASSED"} (${durationSec}s)`
+                : `TinyFish Web Agent — Completed (${durationSec}s)`
               : `TinyFish Web Agent — ${finalStatus}`,
           subtitle: `${steps.length} live steps · ${safeHost(parsed.url)}`,
         });
-        if (finalStatus === "COMPLETED") {
+
+        // Move to Done on clean completion (unless QA explicitly failed or it's an ad-hoc bug repro comment)
+        if (finalStatus === "COMPLETED" && !qaFailed && mode !== "comment_mention") {
           await moveIssueToStateType(linear, issue, ["completed"]);
         }
       }
