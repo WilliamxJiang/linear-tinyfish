@@ -1,0 +1,33 @@
+{
+  "name": "linear-tinyfish",
+  "version": "1.0.0",
+  "description": "Assign live-web tasks to TinyFish directly from Linear issues — streams live browser steps and posts structured Markdown reports back to the ticket.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "watch": "tsx src/index.ts",
+    "run-issue": "tsx src/index.ts --issue",
+    "seed": "tsx src/seed.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "tinyfish",
+    "linear",
+    "ai-agents",
+    "web-agent",
+    "browser-automation"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@linear/sdk": "^78.0.0",
+    "@tiny-fish/sdk": "^1.0.0",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.0"
+  }
+}

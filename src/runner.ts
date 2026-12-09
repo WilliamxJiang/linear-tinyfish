@@ -1,0 +1,229 @@
+import { Issue, LinearClient } from "@linear/sdk";
+import { TinyFish } from "@tiny-fish/sdk";
+import { exec } from "child_process";
+import { AppConfig } from "./config.js";
+import { formatCompletedComment, formatRunningComment } from "./formatter.js";
+import { parseIssueTask } from "./parser.js";
+
+export interface LabelSet {
+  triggerId: string;
+  doneId: string;
+  failedId: string;
+}
+
+function openUrlInBrowser(url: string) {
+  if (process.platform === "darwin") {
+    exec(`open "${url}"`);
+  } else if (process.platform === "win32") {
+    exec(`start "" "${url}"`);
+  } else {
+    exec(`xdg-open "${url}"`);
+  }
+}
+
+export async function ensureLabels(linear: LinearClient, config: AppConfig): Promise<LabelSet> {
+  const existing = await linear.issueLabels({ first: 250 });
+  const byName = new Map(existing.nodes.map((l) => [l.name.toLowerCase(), l.id]));
+
+  async function getOrCreate(name: string, color: string, description: string): Promise<string> {
+    const found = byName.get(name.toLowerCase());
+    if (found) return found;
+    const created = await linear.createIssueLabel({ name, color, description });
+    const label = await created.issueLabel;
+    if (!label) throw new Error(`Failed to create Linear label: ${name}`);
+    console.log(`🏷️  Created Linear label "${name}" (${color})`);
+    return label.id;
+  }
+
+  const triggerId = await getOrCreate(
+    config.triggerLabel,
+    "#FF6700",
+    "Triggers TinyFish Web Agent to execute this issue on the live web"
+  );
+  const doneId = await getOrCreate(
+    config.doneLabel,
+    "#1B7064",
+    "TinyFish Web Agent completed live web execution"
+  );
+  const failedId = await getOrCreate(
+    config.failedLabel,
+    "#DC2626",
+    "TinyFish Web Agent run failed"
+  );
+
+  return { triggerId, doneId, failedId };
+}
+
+export async function runIssueWithTinyFish(
+  linear: LinearClient,
+  tinyfish: TinyFish,
+  issue: Issue,
+  labels: LabelSet,
+  config: AppConfig
+): Promise<void> {
+  const startedAt = Date.now();
+  const parsed = parseIssueTask(issue.title, issue.description);
+
+  console.log(`\n🐟 Picked up Linear issue [${issue.identifier}] "${issue.title}"`);
+
+  if (!parsed) {
+    console.log(`⚠️  No URL found in [${issue.identifier}] — posting help comment.`);
+    await linear.createComment({
+      issueId: issue.id,
+      body: [
+        `### ⚠️ TinyFish Web Agent — Missing Target URL`,
+        ``,
+        `Add a target URL anywhere in this issue description (for example: \`URL: https://vercel.com/pricing\`) and re-apply the \`${config.triggerLabel}\` label.`,
+      ].join("\n"),
+    });
+    await swapIssueLabel(linear, issue, labels.triggerId, labels.failedId);
+    return;
+  }
+
+  console.log(`   URL:     ${parsed.url}`);
+  console.log(`   Goal:    ${parsed.goal}`);
+  console.log(`   Profile: ${parsed.browserProfile}`);
+
+  // 1. Post initial live-status comment right inside the Linear issue
+  const steps: string[] = [];
+  let runId: string | undefined;
+  let streamingUrl: string | undefined;
+  let openedBrowser = false;
+
+  const initialCommentPayload = await linear.createComment({
+    issueId: issue.id,
+    body: formatRunningComment({
+      url: parsed.url,
+      goal: parsed.goal,
+      browserProfile: parsed.browserProfile,
+      steps,
+      elapsedSec: 0,
+    }),
+  });
+  const comment = await initialCommentPayload.comment;
+  const commentId = comment?.id;
+
+  const updateLiveComment = async () => {
+    if (!commentId) return;
+    const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+    await linear.updateComment(commentId, {
+      body: formatRunningComment({
+        url: parsed.url,
+        goal: parsed.goal,
+        browserProfile: parsed.browserProfile,
+        runId,
+        streamingUrl,
+        steps,
+        elapsedSec,
+      }),
+    });
+  };
+
+  try {
+    const stream = await tinyfish.agent.stream({
+      url: parsed.url,
+      goal: parsed.goal,
+      browser_profile: parsed.browserProfile,
+      agent_config: {
+        cursor_style: "fish",
+      },
+    });
+
+    for await (const event of stream) {
+      if (event.type === "STARTED") {
+        runId = event.run_id;
+        console.log(`   ▶ STARTED (run_id: ${runId})`);
+        await updateLiveComment();
+      } else if (event.type === "STREAMING_URL") {
+        streamingUrl = event.streaming_url;
+        console.log(`   🔴 LIVE BROWSER: ${streamingUrl}`);
+        await updateLiveComment();
+        if (config.autoOpenBrowser && !openedBrowser) {
+          openedBrowser = true;
+          openUrlInBrowser(streamingUrl);
+        }
+      } else if (event.type === "PROGRESS") {
+        steps.push(event.purpose);
+        console.log(`   • Step ${steps.length}: ${event.purpose}`);
+        await updateLiveComment();
+      } else if (event.type === "COMPLETE") {
+        const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+        const finalStatus =
+          event.status === "COMPLETED"
+            ? "COMPLETED"
+            : event.status === "CANCELLED"
+              ? "CANCELLED"
+              : "FAILED";
+        const errText = event.error ? (event.error.message ?? JSON.stringify(event.error)) : undefined;
+
+        console.log(`   ✅ ${finalStatus} in ${durationSec}s (${steps.length} steps)`);
+
+        const finalBody = formatCompletedComment({
+          url: parsed.url,
+          goal: parsed.goal,
+          browserProfile: parsed.browserProfile,
+          runId,
+          streamingUrl,
+          steps,
+          durationSec,
+          result: event.result ?? null,
+          error: errText,
+          status: finalStatus,
+        });
+
+        if (commentId) {
+          await linear.updateComment(commentId, { body: finalBody });
+        } else {
+          await linear.createComment({ issueId: issue.id, body: finalBody });
+        }
+
+        await swapIssueLabel(
+          linear,
+          issue,
+          labels.triggerId,
+          finalStatus === "COMPLETED" ? labels.doneId : labels.failedId
+        );
+      }
+    }
+  } catch (err) {
+    const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`   ❌ Error on [${issue.identifier}]: ${msg}`);
+
+    const failBody = formatCompletedComment({
+      url: parsed.url,
+      goal: parsed.goal,
+      browserProfile: parsed.browserProfile,
+      runId,
+      streamingUrl,
+      steps,
+      durationSec,
+      error: msg,
+      status: "FAILED",
+    });
+
+    if (commentId) {
+      await linear.updateComment(commentId, { body: failBody });
+    } else {
+      await linear.createComment({ issueId: issue.id, body: failBody });
+    }
+
+    await swapIssueLabel(linear, issue, labels.triggerId, labels.failedId);
+  }
+}
+
+async function swapIssueLabel(
+  linear: LinearClient,
+  issue: Issue,
+  removeLabelId: string,
+  addLabelId: string
+): Promise<void> {
+  const currentLabels = await issue.labels();
+  const nextIds = Array.from(
+    new Set([
+      ...currentLabels.nodes.map((l) => l.id).filter((id) => id !== removeLabelId),
+      addLabelId,
+    ])
+  );
+  await linear.updateIssue(issue.id, { labelIds: nextIds });
+}
