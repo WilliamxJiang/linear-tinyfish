@@ -84,8 +84,8 @@ export function parseIssueTask(
       .replace(/^\s*(?:profile|browser_profile|mode)\s*:\s*\w+\s*$/gim, "")
       .trim();
     goal = cleanedDesc
-      ? `${title.trim()}. ${cleanedDesc}`
-      : `${title.trim()}. Extract the key structured information from this page and return clean JSON.`;
+      ? `${title.trim()}. ${cleanedDesc}\n\nReturn clean structured JSON with a short "summary" string and an array of objects (e.g. "items" or "checks") so results render as a clean table.`
+      : `${title.trim()}. Extract the key structured information from this page and return clean JSON with a "summary" string and an "items" array of objects.`;
   }
 
   return {

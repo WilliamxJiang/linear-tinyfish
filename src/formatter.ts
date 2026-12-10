@@ -31,12 +31,18 @@ export function formatRunningComment(params: {
   return lines.join("\n");
 }
 
-function renderCell(val: unknown): string {
+function renderTableCell(val: unknown): string {
   if (val === null || val === undefined || val === "") return "—";
   if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
   if (Array.isArray(val)) return val.map((v) => String(v)).join(", ");
   if (typeof val === "object") return Object.values(val as Record<string, unknown>).join(" · ");
-  return String(val).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  return String(val).replace(/\|/g, "\\|").replace(/\n+/g, " ");
+}
+
+function renderProse(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
+  return String(val).trim();
 }
 
 function humanizeKey(key: string): string {
@@ -48,6 +54,12 @@ function humanizeKey(key: string): string {
 export function formatStructuredResult(result: Record<string, unknown> | null | undefined): string {
   if (!result || Object.keys(result).length === 0) {
     return "_No structured findings returned._";
+  }
+
+  // If TinyFish returned a single prose/markdown `result` field, render it cleanly with full line breaks!
+  const keys = Object.keys(result);
+  if (keys.length === 1 && keys[0] === "result" && typeof result.result === "string") {
+    return result.result.trim();
   }
 
   const sections: string[] = [];
@@ -63,23 +75,27 @@ export function formatStructuredResult(result: Record<string, unknown> | null | 
       sections.push(`| ${cols.map(humanizeKey).join(" | ")} |`);
       sections.push(`| ${cols.map(() => "---").join(" | ")} |`);
       for (const obj of objects) {
-        sections.push(`| ${cols.map((c) => renderCell(obj[c])).join(" | ")} |`);
+        sections.push(`| ${cols.map((c) => renderTableCell(obj[c])).join(" | ")} |`);
       }
       sections.push(``);
     } else if (Array.isArray(value)) {
       sections.push(`#### ${heading}`);
       for (const item of value) {
-        sections.push(`- ${renderCell(item)}`);
+        sections.push(`- ${renderProse(item)}`);
       }
       sections.push(``);
     } else if (value && typeof value === "object") {
       sections.push(`#### ${heading}`);
       for (const [subKey, subVal] of Object.entries(value as Record<string, unknown>)) {
-        sections.push(`- **${humanizeKey(subKey)}:** ${renderCell(subVal)}`);
+        sections.push(`- **${humanizeKey(subKey)}:** ${renderProse(subVal)}`);
       }
       sections.push(``);
+    } else if (typeof value === "string" && value.includes("\n")) {
+      sections.push(`#### ${heading}`);
+      sections.push(value.trim());
+      sections.push(``);
     } else {
-      sections.push(`- **${heading}:** ${renderCell(value)}`);
+      sections.push(`- **${heading}:** ${renderProse(value)}`);
     }
   }
 
