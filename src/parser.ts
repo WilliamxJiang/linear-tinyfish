@@ -16,7 +16,10 @@ export function parseIssueTask(
   commentInstruction?: string
 ): ParsedTask | null {
   const desc = (description ?? "").trim();
-  const commentText = (commentInstruction ?? "").trim();
+  // Strip Linear's @-autocomplete label links (e.g. [tinyfish](https://linear.app/.../issue-label/tinyfish)) before URL extraction
+  const commentText = (commentInstruction ?? "")
+    .replace(/\[[^\]]+\]\(https:\/\/linear\.app\/[^)]+\)/gi, "")
+    .trim();
 
   // 1. Look for URL in comment first (if mention), then explicit `URL: ...`, then description/title
   const explicitUrlMatch = desc.match(/^\s*url\s*:\s*\[?(https?:\/\/[^\s\]\)>]+)/im);
