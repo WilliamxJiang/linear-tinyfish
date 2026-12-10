@@ -242,6 +242,13 @@ export async function runIssueWithTinyFish(
           subtitle: `${steps.length} live steps · ${safeHost(parsed.url)}`,
         });
 
+        // Auto-check acceptance criteria checkboxes (- [ ] -> - [x]) when QA passes!
+        if (finalStatus === "COMPLETED" && !qaFailed && mode === "review_qa" && issue.description?.includes("- [ ]")) {
+          const checkedDesc = issue.description.replace(/- \[ \]/g, "- [x]");
+          await linear.updateIssue(issue.id, { description: checkedDesc });
+          console.log(`   ☑️  Auto-checked acceptance criteria checkboxes in [${issue.identifier}]`);
+        }
+
         // Move to Done on clean completion (unless QA explicitly failed or it's an ad-hoc bug repro comment)
         if (finalStatus === "COMPLETED" && !qaFailed && mode !== "comment_mention") {
           await moveIssueToStateType(linear, issue, ["completed"]);

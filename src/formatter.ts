@@ -14,12 +14,12 @@ export function formatRunningComment(params: {
   ];
 
   if (params.streamingUrl) {
-    lines.push(`**Live Browser:** [Watch Agent Live ↗](${params.streamingUrl})`);
+    lines.push(`**Live Browser:** 🌊 [Watch Agent Live ↗](${params.streamingUrl})`);
   }
 
   lines.push(``);
   if (params.steps.length === 0) {
-    lines.push(`- Booting cloud browser and loading page…`);
+    lines.push(`- 🌊 Booting cloud browser and loading page…`);
   } else {
     const recent = params.steps.slice(-5);
     const startIdx = params.steps.length - recent.length;
@@ -117,7 +117,7 @@ export function formatCompletedComment(params: {
   const header =
     params.status === "COMPLETED"
       ? `### :tinyfish: TinyFish Live Web Report`
-      : `### ❌ TinyFish Run ${params.status}`;
+      : `### :tinyfish: TinyFish Run ${params.status}`;
 
   const metaParts = [
     `**Source:** [Open Page ↗](${params.url})`,
@@ -125,7 +125,7 @@ export function formatCompletedComment(params: {
     `**Steps:** \`${params.steps.length}\``,
   ];
   if (params.streamingUrl) {
-    metaParts.push(`**[Watch Browser Replay ↗](${params.streamingUrl})**`);
+    metaParts.push(`🌊 **[Watch Browser Replay ↗](${params.streamingUrl})**`);
   }
 
   const lines: string[] = [header, ``, metaParts.join(" · "), ``];
