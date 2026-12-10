@@ -65,7 +65,7 @@ export function parseIssueTask(
     const goal = [
       `Run live QA verification for Linear ticket "${title.trim()}".`,
       cleanedDesc ? `Acceptance criteria & details:\n${cleanedDesc}` : "",
-      `Walk through each check on the live page (click toggles/filters if specified, do not complete purchases or signups). Return structured JSON with keys: "qa_verdict" ("PASS" or "FAIL"), "summary", and "checks" (an array of objects with "check", "result" as "PASS" or "FAIL", and "details").`,
+      `Walk through each check on the live page (click toggles/filters if specified, do not complete purchases or signups). Return structured JSON with keys: "qa_verdict" ("PASS" or "FAIL"), "summary" (1 concise sentence), and "checks" (an array of objects with "check" (short 4-8 word label), "result" ("PASS" or "FAIL"), and "details" (1 crisp sentence, max 15 words, no walls of text)).`,
     ]
       .filter(Boolean)
       .join("\n\n");
