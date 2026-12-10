@@ -11,26 +11,8 @@ export interface LabelSet {
   failedId: string;
 }
 
-const FALLBACK_TINYFISH_ICON_URL =
+const TINYFISH_ICON_URL =
   "https://raw.githubusercontent.com/WilliamxJiang/linear-tinyfish/main/assets/tinyfish-icon.png";
-
-let cachedIconUrl: string | undefined;
-
-async function resolveTinyFishIconUrl(linear: LinearClient): Promise<string> {
-  if (cachedIconUrl) return cachedIconUrl;
-  try {
-    const emojis = await linear.emojis();
-    const custom = emojis.nodes.find((e) => e.name.toLowerCase() === "tinyfish");
-    if (custom?.url) {
-      cachedIconUrl = custom.url;
-      return cachedIconUrl;
-    }
-  } catch {
-    // Fall back to bundled GitHub PNG icon
-  }
-  cachedIconUrl = FALLBACK_TINYFISH_ICON_URL;
-  return cachedIconUrl;
-}
 
 function openUrlInBrowser(url: string) {
   if (process.platform === "darwin") {
@@ -313,16 +295,15 @@ async function upsertTinyFishAttachment(
   params: { issueId: string; url: string; title: string; subtitle: string }
 ): Promise<void> {
   try {
-    const iconUrl = await resolveTinyFishIconUrl(linear);
     await linear.createAttachment({
       issueId: params.issueId,
       url: params.url,
       title: params.title,
       subtitle: params.subtitle,
-      iconUrl,
+      iconUrl: TINYFISH_ICON_URL,
     });
-  } catch {
-    // Non-fatal if workspace restricts attachments
+  } catch (err) {
+    console.error("Attachment error:", err instanceof Error ? err.message : String(err));
   }
 }
 
