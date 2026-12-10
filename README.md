@@ -1,12 +1,12 @@
 # TinyFish × Linear 🐟
 
-**Turn Linear into an autonomous live-web QA & bug-reproduction engine.** Drag a ticket into **In Review**, comment **`@tinyfish`** on a customer bug report, or add the **`tinyfish`** label — TinyFish spins up a real cloud browser, executes the steps on the live web, attaches a native Linear link card with the TinyFish icon, and posts a clean Pass/Fail Markdown table + browser replay link straight back into the issue.
+**Turn Linear into an autonomous live-web QA & bug-reproduction engine.** Drag a ticket into **In Review**, comment **`@tinyfish`** on a customer bug report, or add the **`tinyfish`** label: TinyFish spins up a real cloud browser, executes the steps on the live web, attaches a native Linear link card with the TinyFish icon, and posts a clean Pass/Fail Markdown table + browser replay link straight back into the issue.
 
 ---
 
 ## Why Linear?
 
-Linear is where high-velocity engineering, product, and GTM teams already live — and Linear has leaned heavily into **AI agents as first-class teammates inside issues** (coding agents, triage agents, QA agents).
+Linear is where high-velocity engineering, product, and GTM teams already live: and Linear has leaned heavily into **AI agents as first-class teammates inside issues** (coding agents, triage agents, QA agents).
 
 The missing piece is the **live web**:
 - **Live Production & Staging QA on Ticket Move:** Drag a ticket to **`In Review`** → TinyFish opens the staging/prod URL, walks through the acceptance criteria in a real browser (no brittle Playwright scripts to maintain), and posts a structured Pass/Fail table + replay link.
@@ -60,7 +60,7 @@ npm install
 ```bash
 cp .env.example .env
 ```
-Add your `LINEAR_API_KEY` to `.env`. *(If you already authenticated the TinyFish CLI, `TINYFISH_API_KEY` is read automatically from `~/.tinyfish/config.json` — otherwise paste it in `.env` too.)*
+Add your `LINEAR_API_KEY` to `.env`. *(If you already authenticated the TinyFish CLI, `TINYFISH_API_KEY` is read automatically from `~/.tinyfish/config.json`: otherwise paste it in `.env` too.)*
 
 ### 3. Seed demo issues (optional)
 ```bash
@@ -74,7 +74,7 @@ npm run dev
 ```
 Trigger TinyFish directly inside Linear in any of 3 ways:
 1. **Live QA:** Drag any ticket with a URL + acceptance criteria into **`In Review`** (or **`Ready for QA`**).
-2. **Bug Reproduction:** Comment **`@tinyfish reproduce this`** on any issue — it reacts with `:tinyfish:` (or `🐟`) and runs the steps live.
+2. **Bug Reproduction:** Comment **`@tinyfish reproduce this`** on any issue: it reacts with `:tinyfish:` (or `🐟`) and runs the steps live.
 3. **On-Demand Audit:** Press **`L`** and add the orange **`TinyFish`** label.
 
 Watch what happens automatically:
@@ -92,7 +92,7 @@ npm run run-issue -- ENG-12
 
 ## Writing Issues for TinyFish
 
-Any Linear issue with a URL works — either structured or freeform:
+Any Linear issue with a URL works: either structured or freeform:
 
 **Structured (recommended for fastest runs):**
 ```markdown
@@ -102,7 +102,7 @@ Profile: lite
 ```
 *(Set `Profile: stealth` for bot-protected sites.)*
 
-**Freeform:** Just paste any URL in the issue description — `linear-tinyfish` automatically extracts the URL and uses your issue title + description as the agent's goal.
+**Freeform:** Just paste any URL in the issue description: `linear-tinyfish` automatically extracts the URL and uses your issue title + description as the agent's goal.
 
 ---
 

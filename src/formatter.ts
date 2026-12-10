@@ -32,7 +32,7 @@ export function formatRunningComment(params: {
 }
 
 function renderTableCell(val: unknown): string {
-  if (val === null || val === undefined || val === "") return "—";
+  if (val === null || val === undefined || val === "") return " - ";
   if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
   if (Array.isArray(val)) return val.map((v) => String(v)).join(", ");
   if (typeof val === "object") return Object.values(val as Record<string, unknown>).join(" · ");
@@ -40,7 +40,7 @@ function renderTableCell(val: unknown): string {
 }
 
 function renderProse(val: unknown): string {
-  if (val === null || val === undefined || val === "") return "—";
+  if (val === null || val === undefined || val === "") return " - ";
   if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
   return String(val).trim();
 }

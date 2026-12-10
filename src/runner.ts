@@ -99,12 +99,12 @@ export async function runIssueWithTinyFish(
   console.log(`\n🐟 [${triggerDesc}] Picked up [${issue.identifier}] "${issue.title}"`);
 
   if (!parsed) {
-    console.log(`⚠️  No URL found in [${issue.identifier}] — skipping.`);
+    console.log(`⚠️  No URL found in [${issue.identifier}]: skipping.`);
     if (mode !== "review_qa") {
       await linear.createComment({
         issueId: issue.id,
         body: [
-          `### ⚠️ TinyFish Web Agent — Missing Target URL`,
+          `### ⚠️ TinyFish Web Agent: Missing Target URL`,
           ``,
           `Add a target URL in this issue description (e.g. \`URL: https://vercel.com/pricing\`) or inside your \`@tinyfish\` comment.`,
         ].join("\n"),
@@ -177,7 +177,7 @@ export async function runIssueWithTinyFish(
         await upsertTinyFishAttachment(linear, {
           issueId: issue.id,
           url: streamingUrl,
-          title: mode === "review_qa" ? "TinyFish Live QA — Running" : "TinyFish Live Browser — Running",
+          title: mode === "review_qa" ? "TinyFish Live QA: Running" : "TinyFish Live Browser: Running",
           subtitle: `Browsing ${safeHost(parsed.url)} live…`,
         });
         if (config.autoOpenBrowser && !openedBrowser) {
@@ -236,9 +236,9 @@ export async function runIssueWithTinyFish(
           title:
             finalStatus === "COMPLETED"
               ? mode === "review_qa"
-                ? `TinyFish Live QA — ${qaFailed ? "FAILED" : "PASSED"} (${durationSec}s)`
-                : `TinyFish Web Agent — Completed (${durationSec}s)`
-              : `TinyFish Web Agent — ${finalStatus}`,
+                ? `TinyFish Live QA: ${qaFailed ? "FAILED" : "PASSED"} (${durationSec}s)`
+                : `TinyFish Web Agent: Completed (${durationSec}s)`
+              : `TinyFish Web Agent: ${finalStatus}`,
           subtitle: `${steps.length} live steps · ${safeHost(parsed.url)}`,
         });
 

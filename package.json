@@ -1,7 +1,7 @@
 {
   "name": "linear-tinyfish",
   "version": "1.0.0",
-  "description": "Assign live-web tasks to TinyFish directly from Linear issues — streams live browser steps and posts structured Markdown reports back to the ticket.",
+  "description": "Assign live-web tasks to TinyFish directly from Linear issues: streams live browser steps and posts structured Markdown reports back to the ticket.",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
