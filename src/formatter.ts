@@ -8,7 +8,7 @@ export function formatRunningComment(params: {
   elapsedSec: number;
 }): string {
   const lines: string[] = [
-    `### 🐟 TinyFish Agent is browsing live…`,
+    `### :tinyfish: TinyFish Agent is browsing live…`,
     ``,
     `**Target:** ${params.url} · **Elapsed:** \`${params.elapsedSec}s\``,
   ];
@@ -116,7 +116,7 @@ export function formatCompletedComment(params: {
 }): string {
   const header =
     params.status === "COMPLETED"
-      ? `### ✅ TinyFish Live Web Report`
+      ? `### :tinyfish: TinyFish Live Web Report`
       : `### ❌ TinyFish Run ${params.status}`;
 
   const metaParts = [
