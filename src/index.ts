@@ -42,7 +42,7 @@ function hasFishReaction(reactionData: unknown): boolean {
   if (!Array.isArray(reactionData)) return false;
   return reactionData.some((r) => {
     const emoji = String((r as { emoji?: string })?.emoji ?? "").toLowerCase();
-    return emoji === "🐟" || emoji === "fish" || emoji === ":fish:";
+    return emoji === "tinyfish" || emoji === ":tinyfish:" || emoji === "🐟" || emoji === "fish" || emoji === ":fish:";
   });
 }
 

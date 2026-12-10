@@ -69,13 +69,18 @@ export async function runIssueWithTinyFish(
   const startedAt = Date.now();
   const parsed = parseIssueTask(issue.title, issue.description, mode, options.commentInstruction);
 
-  // React to the triggering @tinyfish comment with 🐟 immediately!
+  // React to the triggering @tinyfish comment with custom :tinyfish: emoji (falling back to 🐟)
   if (options.triggerCommentId) {
     try {
-      await linear.createReaction({ commentId: options.triggerCommentId, emoji: "🐟" });
-      console.log(`   🐟 Reacted to comment with 🐟`);
+      await linear.createReaction({ commentId: options.triggerCommentId, emoji: "tinyfish" });
+      console.log(`   🐟 Reacted to comment with :tinyfish:`);
     } catch {
-      // Non-fatal if reaction already exists
+      try {
+        await linear.createReaction({ commentId: options.triggerCommentId, emoji: "🐟" });
+        console.log(`   🐟 Reacted to comment with 🐟 (fallback)`);
+      } catch {
+        // Non-fatal if reaction already exists
+      }
     }
   }
 
