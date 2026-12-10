@@ -48,15 +48,15 @@ export function loadConfig(): AppConfig {
     );
   }
 
-  const triggerLabel = process.env.TINYFISH_TRIGGER_LABEL?.trim() || "tinyfish";
+  const triggerLabel = process.env.TINYFISH_TRIGGER_LABEL?.trim() || "TinyFish";
   const qaStatesRaw = process.env.TINYFISH_QA_STATES?.trim() || "In Review,Ready for QA";
 
   return {
     linearApiKey,
     tinyfishApiKey,
     triggerLabel,
-    doneLabel: `${triggerLabel}-done`,
-    failedLabel: `${triggerLabel}-failed`,
+    doneLabel: `${triggerLabel} Done`,
+    failedLabel: `${triggerLabel} Failed`,
     qaStates: qaStatesRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     mentionKeyword: (process.env.TINYFISH_MENTION?.trim() || "@tinyfish").toLowerCase(),
     autoOpenBrowser: (process.env.AUTO_OPEN_BROWSER ?? "true").toLowerCase() !== "false",
