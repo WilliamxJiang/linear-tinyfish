@@ -24,19 +24,20 @@ Coding agents can read your repo, **but they can't drive a real browser across t
 ## How It Works
 
 ```text
-Linear Issue (labeled `tinyfish`)
+Linear Issue (Dragged to `In Review`, `@tinyfish` comment, or `TinyFish` label)
         │
         ▼
   linear-tinyfish watcher (@linear/sdk)
-        │  1. Parses URL + natural-language goal from ticket
-        │  2. Posts live "🐟 Running" comment in Linear
+        │  1. Parses URL + acceptance criteria / goal from ticket
+        │  2. Reacts `:tinyfish:` on mention & posts live running comment
         ▼
   TinyFish Cloud Browser (@tiny-fish/sdk -> agent.stream)
         │  3. Streams STARTED -> STREAMING_URL -> PROGRESS -> COMPLETE
-        │  4. Updates Linear comment live + opens browser viewport
+        │  4. Attaches native Linear TinyFish card + opens live browser viewport
         ▼
-  Linear Issue Comment + Label Swap (`tinyfish` -> `tinyfish-done`)
-        └─ Clean Markdown table + collapsible JSON + live replay link
+  Linear Issue Updated Automatically
+        └─ Clean Pass/Fail Markdown table + collapsible trace/JSON
+           + auto-checked `- [x]` acceptance criteria + `TinyFish Done` + `Done`
 ```
 
 ---
@@ -65,17 +66,21 @@ Add your `LINEAR_API_KEY` to `.env`. *(If you already authenticated the TinyFish
 ```bash
 npm run seed
 ```
-This automatically creates the `tinyfish` (`#FF6700`), `tinyfish-done` (`#1B7064`), and `tinyfish-failed` labels in your Linear workspace and creates two ready-to-run demo issues (without the trigger label, so you can trigger them live).
+This automatically creates the **`TinyFish`** (`#FF6700`), **`TinyFish Done`** (`#1B7064`), and **`TinyFish Failed`** labels, ensures an **`In Review`** workflow state exists, and seeds two ready-to-run QA & Bug Repro issues in **In Progress**.
 
 ### 4. Start the live watcher
 ```bash
 npm run dev
 ```
-Open any Linear issue containing a URL (like one of the seeded issues), press **`L`** to add the **`tinyfish`** label, and watch:
-1. A live **🐟 TinyFish Web Agent — Running Live** comment appears in Linear within ~3 seconds.
-2. The **TinyFish Live Cloud Browser** opens automatically so you can watch the 🐟 cursor work on the real website.
-3. Steps stream into the Linear comment in real time.
-4. When finished, the comment updates into a **✅ Completed** report with a formatted Markdown table, collapsible JSON, execution trace, and the label flips to **`tinyfish-done`**.
+Trigger TinyFish directly inside Linear in any of 3 ways:
+1. **Live QA:** Drag any ticket with a URL + acceptance criteria into **`In Review`** (or **`Ready for QA`**).
+2. **Bug Reproduction:** Comment **`@tinyfish reproduce this`** on any issue — it reacts with `:tinyfish:` (or `🐟`) and runs the steps live.
+3. **On-Demand Audit:** Press **`L`** and add the orange **`TinyFish`** label.
+
+Watch what happens automatically:
+- A live **`:tinyfish:` TinyFish Agent is browsing live…** comment appears and updates step-by-step.
+- A native **Linear Attachment Card** with the TinyFish icon links straight to the live cloud browser (and auto-opens on macOS so you can watch the 🐟 cursor work live).
+- On completion, the comment updates into a clean **Markdown Pass/Fail table** with collapsible Execution Trace & Raw JSON (`+++`), acceptance criteria checkboxes flip `- [ ]` → `- [x]`, the label swaps to **`TinyFish Done`**, and the ticket moves to **`Done`**.
 
 ### One-Shot CLI Mode
 You can also run a single Linear issue directly by identifier:
