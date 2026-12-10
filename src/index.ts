@@ -30,6 +30,14 @@ function saveState(state: PersistedState) {
   );
 }
 
+function isTinyFishMention(body: string, mentionKeyword: string, triggerLabel: string): boolean {
+  const lower = body.toLowerCase();
+  if (lower.includes(mentionKeyword)) return true;
+  // Linear's @-autocomplete turns `@tinyfish` into `[tinyfish](https://linear.app/.../issue-label/tinyfish)`
+  if (lower.includes(`[${triggerLabel.toLowerCase()}](https://linear.app/`)) return true;
+  return false;
+}
+
 function hasFishReaction(reactionData: unknown): boolean {
   if (!Array.isArray(reactionData)) return false;
   return reactionData.some((r) => {
@@ -141,7 +149,7 @@ async function main() {
         processedComments.add(comment.id);
         continue;
       }
-      if (!body.toLowerCase().includes(config.mentionKeyword)) {
+      if (!isTinyFishMention(body, config.mentionKeyword, config.triggerLabel)) {
         continue;
       }
       if (hasFishReaction(comment.reactionData)) {

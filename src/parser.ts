@@ -39,7 +39,10 @@ export function parseIssueTask(
 
   // 3. Build mode-specific high-signal goal
   if (mode === "comment_mention" && commentText) {
-    const cleanedComment = commentText.replace(/@tinyfish/gi, "").trim();
+    const cleanedComment = commentText
+      .replace(/\[[^\]]+\]\(https:\/\/linear\.app\/[^)]+\)/gi, "")
+      .replace(/@tinyfish/gi, "")
+      .trim();
     const context = cleanedComment || title;
     const goal = [
       `Task requested from Linear bug ticket "${title.trim()}": ${context}`,
