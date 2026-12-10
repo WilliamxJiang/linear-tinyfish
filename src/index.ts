@@ -1,4 +1,4 @@
-import { LinearClient } from "@linear/sdk";
+import { Issue, LinearClient } from "@linear/sdk";
 import { TinyFish } from "@tiny-fish/sdk";
 import * as fs from "fs";
 import * as path from "path";
@@ -95,22 +95,32 @@ async function main() {
   console.log(`   Auto-open live browser: ${config.autoOpenBrowser ? "ON" : "OFF"}\n`);
 
   async function pollOnce() {
-    // Trigger A: Issues labeled `tinyfish`
+    // Helper to launch each run concurrently without blocking other triggers!
+    const launchParallel = (
+      issue: Issue,
+      options: Parameters<typeof runIssueWithTinyFish>[5]
+    ) => {
+      inFlight.add(issue.id);
+      void runIssueWithTinyFish(linear, tinyfish, issue, labels, config, options)
+        .catch((err) => {
+          console.error(`Run error on [${issue.identifier}]:`, err instanceof Error ? err.message : String(err));
+        })
+        .finally(() => {
+          inFlight.delete(issue.id);
+        });
+    };
+
+    // Trigger A: Issues labeled `TinyFish`
     const labeled = await linear.issues({
       filter: { labels: { some: { id: { eq: labels.triggerId } } } },
       first: 10,
     });
     for (const issue of labeled.nodes) {
       if (inFlight.has(issue.id)) continue;
-      inFlight.add(issue.id);
-      try {
-        await runIssueWithTinyFish(linear, tinyfish, issue, labels, config, { mode: "label" });
-      } finally {
-        inFlight.delete(issue.id);
-      }
+      launchParallel(issue, { mode: "label" });
     }
 
-    // Trigger B: Issues moved to "In Review" / "Ready for QA" (without tinyfish-done or tinyfish-failed)
+    // Trigger B: Issues moved to "In Review" / "Ready for QA" (without TinyFish Done or TinyFish Failed)
     const activeIssues = await linear.issues({
       filter: {
         state: {
@@ -125,15 +135,10 @@ async function main() {
       const labelIds = new Set(issueLabels.nodes.map((l) => l.id));
       if (labelIds.has(labels.doneId) || labelIds.has(labels.failedId)) continue;
 
-      inFlight.add(issue.id);
-      try {
-        await runIssueWithTinyFish(linear, tinyfish, issue, labels, config, { mode: "review_qa" });
-      } finally {
-        inFlight.delete(issue.id);
-      }
+      launchParallel(issue, { mode: "review_qa" });
     }
 
-    // Trigger C: Recent comments mentioning `@tinyfish` that haven't received a 🐟 reaction yet
+    // Trigger C: Recent comments mentioning `@tinyfish` that haven't received a 🐟/:tinyfish: reaction yet
     const comments = await linear.comments({
       filter: { createdAt: { gte: lookbackIso } },
       first: 50,
@@ -163,16 +168,11 @@ async function main() {
       processedComments.add(comment.id);
       saveState({ processedCommentIds: Array.from(processedComments) });
 
-      inFlight.add(issue.id);
-      try {
-        await runIssueWithTinyFish(linear, tinyfish, issue, labels, config, {
-          mode: "comment_mention",
-          commentInstruction: body,
-          triggerCommentId: comment.id,
-        });
-      } finally {
-        inFlight.delete(issue.id);
-      }
+      launchParallel(issue, {
+        mode: "comment_mention",
+        commentInstruction: body,
+        triggerCommentId: comment.id,
+      });
     }
   }
 
