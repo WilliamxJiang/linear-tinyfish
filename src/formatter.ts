@@ -33,11 +33,11 @@ export function formatRunningComment(params: {
 
 function renderTableCell(val: unknown): string {
   if (val === null || val === undefined || val === "") return " - ";
-  if (typeof val === "boolean") return val ? "✅ Yes" : "❌ No";
+  if (typeof val === "boolean") return val ? "🫧 Yes" : "🪝 No";
   if (typeof val === "string") {
     const upper = val.trim().toUpperCase();
-    if (upper === "PASS" || upper === "PASSED") return "✅ PASS";
-    if (upper === "FAIL" || upper === "FAILED") return "❌ FAIL";
+    if (upper === "PASS" || upper === "PASSED") return "🫧 PASS";
+    if (upper === "FAIL" || upper === "FAILED") return "🪝 FAIL";
   }
   if (Array.isArray(val)) return val.map((v) => String(v)).join(", ");
   if (typeof val === "object") return Object.values(val as Record<string, unknown>).join(" · ");
