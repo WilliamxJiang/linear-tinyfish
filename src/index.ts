@@ -1,4 +1,4 @@
-import { LinearClient, LinearDocument } from "@linear/sdk";
+import { LinearClient } from "@linear/sdk";
 import { TinyFish } from "@tiny-fish/sdk";
 import * as fs from "fs";
 import * as path from "path";
@@ -128,8 +128,7 @@ async function main() {
     // Trigger C: Recent comments mentioning `@tinyfish` that haven't received a 🐟 reaction yet
     const comments = await linear.comments({
       filter: { createdAt: { gte: lookbackIso } },
-      orderBy: LinearDocument.PaginationOrderBy.UpdatedAt,
-      first: 25,
+      first: 50,
     });
     for (const comment of comments.nodes) {
       if (processedComments.has(comment.id)) continue;
@@ -169,7 +168,9 @@ async function main() {
     }
   }
 
-  await pollOnce();
+  await pollOnce().catch((err) => {
+    console.error("Initial poll error:", err instanceof Error ? err.message : String(err));
+  });
   if (once) return;
 
   setInterval(() => {
