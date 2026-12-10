@@ -60,6 +60,6 @@ export function loadConfig(): AppConfig {
     qaStates: qaStatesRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     mentionKeyword: (process.env.TINYFISH_MENTION?.trim() || "@tinyfish").toLowerCase(),
     autoOpenBrowser: (process.env.AUTO_OPEN_BROWSER ?? "true").toLowerCase() !== "false",
-    pollIntervalMs: Math.max(1500, Number(process.env.POLL_INTERVAL_MS) || 3000),
+    pollIntervalMs: Math.max(3000, Number(process.env.POLL_INTERVAL_MS) || 8000),
   };
 }
