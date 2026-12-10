@@ -1,4 +1,4 @@
-import { LinearClient } from "@linear/sdk";
+import { LinearClient, LinearDocument } from "@linear/sdk";
 import { TinyFish } from "@tiny-fish/sdk";
 import * as fs from "fs";
 import * as path from "path";
@@ -28,6 +28,14 @@ function saveState(state: PersistedState) {
     STATE_FILE,
     JSON.stringify({ processedCommentIds: state.processedCommentIds.slice(-200) }, null, 2)
   );
+}
+
+function hasFishReaction(reactionData: unknown): boolean {
+  if (!Array.isArray(reactionData)) return false;
+  return reactionData.some((r) => {
+    const emoji = String((r as { emoji?: string })?.emoji ?? "").toLowerCase();
+    return emoji === "🐟" || emoji === "fish" || emoji === ":fish:";
+  });
 }
 
 function parseArgs() {
@@ -60,7 +68,6 @@ async function main() {
 
   const labels = await ensureLabels(linear, config);
 
-  // One-shot mode for a specific Linear issue identifier (e.g. `npm run run-issue -- TIN-5`)
   if (issueIdentifier) {
     const issue = await linear.issue(issueIdentifier);
     await runIssueWithTinyFish(linear, tinyfish, issue, labels, config, { mode: "label" });
@@ -70,22 +77,12 @@ async function main() {
   const state = loadState();
   const processedComments = new Set<string>(state.processedCommentIds);
   const inFlight = new Set<string>();
-  const startedAtIso = new Date().toISOString();
-
-  // Pre-mark any existing @tinyfish comments created before startup so we only react to NEW mentions
-  try {
-    const recentComments = await linear.comments({ first: 50 });
-    for (const c of recentComments.nodes) {
-      processedComments.add(c.id);
-    }
-    saveState({ processedCommentIds: Array.from(processedComments) });
-  } catch {
-    // Non-fatal
-  }
+  // Look back 30 minutes so comments posted just before starting the watcher are still picked up!
+  const lookbackIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
 
   console.log(`   Triggers active (polling every ${config.pollIntervalMs / 1000}s):`);
   console.log(`     1. Move ticket to "${config.qaStates.join('" or "')}" → Automated Live QA`);
-  console.log(`     2. Comment "${config.mentionKeyword} <instructions>" → Live Bug Repro`);
+  console.log(`     2. Comment "${config.mentionKeyword} <instructions>" → Reacts 🐟 + Live Bug Repro`);
   console.log(`     3. Add label "${config.triggerLabel}" → On-Demand Live Web Agent`);
   console.log(`   Auto-open live browser: ${config.autoOpenBrowser ? "ON" : "OFF"}\n`);
 
@@ -128,20 +125,27 @@ async function main() {
       }
     }
 
-    // Trigger C: New comments mentioning `@tinyfish`
+    // Trigger C: Recent comments mentioning `@tinyfish` that haven't received a 🐟 reaction yet
     const comments = await linear.comments({
-      filter: { createdAt: { gte: startedAtIso } },
+      filter: { createdAt: { gte: lookbackIso } },
+      orderBy: LinearDocument.PaginationOrderBy.UpdatedAt,
       first: 25,
     });
     for (const comment of comments.nodes) {
       if (processedComments.has(comment.id)) continue;
       const body = comment.body ?? "";
-      // Ignore TinyFish's own generated comments
-      if (body.includes("TinyFish Agent is browsing live") || body.includes("TinyFish Live Web Report")) {
+      if (
+        body.includes("TinyFish Agent is browsing live") ||
+        body.includes("TinyFish Live Web Report") ||
+        body.includes("TinyFish Run ")
+      ) {
         processedComments.add(comment.id);
         continue;
       }
       if (!body.toLowerCase().includes(config.mentionKeyword)) {
+        continue;
+      }
+      if (hasFishReaction(comment.reactionData)) {
         processedComments.add(comment.id);
         continue;
       }
@@ -157,6 +161,7 @@ async function main() {
         await runIssueWithTinyFish(linear, tinyfish, issue, labels, config, {
           mode: "comment_mention",
           commentInstruction: body,
+          triggerCommentId: comment.id,
         });
       } finally {
         inFlight.delete(issue.id);

@@ -63,11 +63,26 @@ export async function runIssueWithTinyFish(
   issue: Issue,
   labels: LabelSet,
   config: AppConfig,
-  options: { mode?: TriggerMode; commentInstruction?: string } = {}
+  options: { mode?: TriggerMode; commentInstruction?: string; triggerCommentId?: string } = {}
 ): Promise<void> {
   const mode: TriggerMode = options.mode ?? "label";
   const startedAt = Date.now();
   const parsed = parseIssueTask(issue.title, issue.description, mode, options.commentInstruction);
+
+  // React to the triggering @tinyfish comment with 🐟 immediately!
+  if (options.triggerCommentId) {
+    try {
+      await linear.createReaction({ commentId: options.triggerCommentId, emoji: "🐟" });
+      console.log(`   🐟 Reacted to comment with 🐟`);
+    } catch {
+      // Non-fatal if reaction already exists
+    }
+  }
+
+  // Ensure the orange `tinyfish` label is visible while running
+  if (mode !== "label") {
+    await addIssueLabel(linear, issue, labels.triggerId);
+  }
 
   const triggerDesc =
     mode === "review_qa"
@@ -298,6 +313,21 @@ async function moveIssueToStateType(
     }
   } catch {
     // Non-fatal if workspace uses custom states
+  }
+}
+
+async function addIssueLabel(
+  linear: LinearClient,
+  issue: Issue,
+  addLabelId: string
+): Promise<void> {
+  try {
+    const currentLabels = await issue.labels();
+    const existingIds = currentLabels.nodes.map((l) => l.id);
+    if (existingIds.includes(addLabelId)) return;
+    await linear.updateIssue(issue.id, { labelIds: [...existingIds, addLabelId] });
+  } catch {
+    // Non-fatal
   }
 }
 
