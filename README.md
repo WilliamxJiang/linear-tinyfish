@@ -1,6 +1,8 @@
 # TinyFish × Linear 🐟
 
-**Turn Linear into an autonomous live-web QA & bug-reproduction engine.** Drag a ticket into **In Review**, comment **`@tinyfish`** on a customer bug report, or add the **`tinyfish`** label: TinyFish spins up a real cloud browser, executes the steps on the live web, attaches a native Linear link card with the TinyFish icon, and posts a clean Pass/Fail Markdown table + browser replay link straight back into the issue.
+**Turn Linear into an autonomous live-web QA & bug-reproduction engine.** Drag a ticket into **In Review**, comment **`@tinyfish`** on a customer bug report, or add the **`TinyFish`** label: TinyFish spins up a real cloud browser, executes the steps on the live web, attaches a native Linear link card with the TinyFish icon, and posts a clean Pass/Fail Markdown table + browser replay link straight back into the issue.
+
+> **Uncut End-to-End Screen Recording (No Cuts):** [Watch the full live run on Google Drive ↗](https://drive.google.com/file/d/1iOf-9knuMg0iRZDAnXuzTwHFE0wuPTQs/view?usp=sharing)
 
 ---
 
